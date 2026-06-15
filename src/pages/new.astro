@@ -1,0 +1,134 @@
+---
+import Layout from '../Layouts/Layouts.astro';
+
+// مشخصات مستقیم پروژه شما در سوپابیس
+const supabaseUrl = "https://esgeoqxzexqnvgthoslg.supabase.co";
+const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVzZ2VvcXh6ZXhxbnZndGhvc2xnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0OTU3MTksImV4cCI6MjA5NzA3MTcxOX0.7_2v_ISjtrpwzVJOjHUXh5LFM7W-lnpxYqLBu5nOHQw";
+
+let errorMsg = '';
+
+if (Astro.request.method === 'POST') {
+  try {
+    const formData = await Astro.request.formData();
+    const title = formData.get('title')?.toString().trim();
+    const content = formData.get('content')?.toString().trim();
+
+    if (!title || !content) {
+      errorMsg = 'لطفاً همه فیلدها را پر کنید.';
+    } else {
+      // تغییر نام جدول از posts به Posts برای هماهنگی با دیتابیس شما
+      const response = await fetch(`${supabaseUrl}/rest/v1/Posts`, {
+        method: 'POST',
+        headers: {
+          'apikey': supabaseKey,
+          'Authorization': `Bearer ${supabaseKey}`,
+          'Content-Type': 'application/json',
+          'Prefer': 'return=minimal',
+        },
+        body: JSON.stringify({ title, content }),
+      });
+
+      if (response.ok) {
+        return Astro.redirect('/');
+      } else {
+        const errorData = await response.text();
+        errorMsg = `خطای سرور سوپابیس: ${errorData || response.statusText} (کد وضعیت: ${response.status})`;
+      }
+    }
+  } catch (e) {
+    errorMsg = `خطای شبکه یا فیلترشکن: ${e instanceof Error ? e.message : 'ارور نامشخص'}`;
+    console.error(e);
+  }
+}
+---
+
+<Layout title="Write New Post">
+  <div class="form-container">
+    <h1>Write a New Post</h1>
+    {errorMsg && <p class="error">{errorMsg}</p>}
+    <form method="POST">
+      <div class="form-group">
+        <label for="title">Title</label>
+        <input type="text" id="title" name="title" required placeholder="Enter title..." />
+      </div>
+      <div class="form-group">
+        <label for="content">Content</label>
+        <textarea id="content" name="content" rows="12" required placeholder="Start writing here..."></textarea>
+      </div>
+      <div class="actions">
+        <a href="/" class="btn-cancel">Cancel</a>
+        <button type="submit" class="btn-submit">Publish</button>
+      </div>
+    </form>
+  </div>
+</Layout>
+
+<style>
+  .form-container {
+    background: #1e293b;
+    padding: 2rem;
+    border-radius: 8px;
+    border: 1px solid #334155;
+    max-width: 800px;
+    margin: 2rem auto;
+    font-family: sans-serif;
+  }
+  h1 {
+    margin-top: 0;
+    color: #f8fafc;
+  }
+  .form-group {
+    margin-bottom: 1.5rem;
+  }
+  label {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: #94a3b8;
+    font-weight: 500;
+  }
+  input, textarea {
+    width: 100%;
+    padding: 0.75rem;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    color: #f8fafc;
+    font-family: inherit;
+    font-size: 1rem;
+    box-sizing: border-box;
+  }
+  input:focus, textarea:focus {
+    outline: none;
+    border-color: #38bdf8;
+  }
+  .actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 1rem;
+  }
+  .btn-submit {
+    background: #38bdf8;
+    color: #0f172a;
+    border: none;
+    padding: 0.625rem 1.25rem;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-cancel {
+    color: #94a3b8;
+    text-decoration: none;
+    padding: 0.625rem 1.25rem;
+    display: inline-block;
+  }
+  .error {
+    color: #f87171;
+    background: rgba(248, 113, 113, 0.1);
+    padding: 0.75rem;
+    border-radius: 6px;
+    margin-bottom: 1.5rem;
+    border: 1px solid rgba(248, 113, 113, 0.2);
+    direction: ltr;
+    text-align: left;
+  }
+</style>

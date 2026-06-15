@@ -1,0 +1,91 @@
+---
+import Layout from '../../layouts/Layout.astro';
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+interface Post {
+  id: number;
+  title: string;
+  content: string;
+  created_at: string;
+}
+
+const id = Astro.params.id;
+let post: Post | null = null;
+
+if (id && supabaseUrl && supabaseKey) {
+  try {
+    const response = await fetch(${supabaseUrl}/rest/v1/posts?id=eq.${id}&select=*, {
+      headers: {
+        'apikey': supabaseKey,
+        'Authorization': Bearer ${supabaseKey},
+      },
+    });
+    if (response.ok) {
+      const data = await response.json();
+      if (data.length > 0) {
+        post = data[0];
+      }
+    }
+  } catch (error) {
+    console.error('Failed to fetch post:', error);
+  }
+}
+
+function formatContent(content: string): string {
+  return content.split('\n').map(p => <p>${p || '&nbsp;'}</p>).join('');
+}
+---
+
+<Layout title={post?.title || 'Post Not Found'}>
+  {post ? (
+    <article class="post">
+      <header class="post-header">
+        <h1>{post.title}</h1>
+      </header>
+      <div class="post-content" set:html={formatContent(post.content)} />
+      <footer class="post-footer">
+        <a href="/" class="back">&larr; Back to all posts</a>
+      </footer>
+    </article>
+  ) : (
+    <div class="not-found">
+      <h1>Post not found</h1>
+      <a href="/" class="back">Go back home</a>
+    </div>
+  )}
+</Layout>
+
+<style>
+  .post {
+    background: #1e293b;
+    padding: 2.5rem;
+    border-radius: 8px;
+    border: 1px solid #334155;
+  }
+  h1 {
+    color: #f8fafc;
+    margin-top: 0;
+    font-size: 2.25rem;
+  }
+  .post-content {
+    color: #cbd5e1;
+    font-size: 1.125rem;
+    line-height: 1.8;
+  }
+  .post-footer {
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #334155;
+  }
+  .back {
+    color: #38bdf8;
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .not-found {
+    text-align: center;
+    color: #f8fafc;
+  }
+</style>

@@ -1,0 +1,213 @@
+---
+import Layout from '../Layouts/Layouts.astro';
+
+// مشخصات سوپابیس برای خواندن اطلاعات
+const supabaseUrl = "https://esgeoqxzexqnvgthoslg.supabase.co";
+const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVzZ2VvcXh6ZXhxbnZndGhvc2xnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE0OTU3MTksImV4cCI6MjA5NzA3MTcxOX0.7_2v_ISjtrpwzVJOjHUXh5LFM7W-lnpxYqLBu5nOHQw";
+
+const response = await fetch(`${supabaseUrl}/rest/v1/Posts?select=*`, {
+  headers: {
+    'apikey': supabaseKey,
+    'Authorization': `Bearer ${supabaseKey}`,
+  },
+});
+
+const posts = await response.json();
+---
+
+<Layout title="Daily Journal">
+  <div class="container">
+    <header class="main-header">
+      <h1>Daily Journal</h1>
+      <div class="header-actions">
+        <button id="theme-toggle" class="btn-theme">
+          <span class="icon-dark">🌙</span>
+          <span class="icon-light">☀️</span>
+          <span class="text">theme</span>
+        </button>
+        <a href="/new" class="btn-write">Write</a>
+      </div>
+    </header>
+
+    {posts && posts.length > 0 ? (
+      <div class="posts-list">
+        {posts.map((post: any) => (
+          <div class="post-card">
+            <h2>{post.title || post.Title}</h2>
+            <p>{post.content || post.Content}</p>
+          </div>
+        ))}
+      </div>
+    ) : (
+      <div class="empty-state">
+        <p>No posts yet. Start sharing your daily thoughts.</p>
+        <a href="/new" class="btn-primary">Write your first post</a>
+      </div>
+    )}
+  </div>
+</Layout>
+
+<script>
+  const themeToggle = document.getElementById('theme-toggle');
+  
+  // بررسی وضعیت تم ذخیره شده یا تم سیستم
+  const currentTheme = localStorage.getItem('theme') || 
+    (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+  
+  if (currentTheme === 'light') {
+    document.documentElement.classList.add('light-theme');
+  }
+
+  // شنونده کلیک برای دکمه تغییر تم
+  themeToggle?.addEventListener('click', () => {
+    document.documentElement.classList.toggle('light-theme');
+    const theme = document.documentElement.classList.contains('light-theme') ? 'light' : 'dark';
+    localStorage.setItem('theme', theme);
+  });
+</script>
+
+<style is:global>
+  /* متغیرهای رنگی برای کل ساختار پروژه */
+  :root {
+    --bg-color: #0f172a;
+    --container-bg: #1e293b;
+    --border-color: #334155;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --text-content: #cbd5e1;
+    --accent-color: #38bdf8;
+    --btn-theme-bg: #334155;
+  }
+
+  .light-theme {
+    --bg-color: #f1f5f9;
+    --container-bg: #ffffff;
+    --border-color: #cbd5e1;
+    --text-main: #0f172a;
+    --text-muted: #64748b;
+    --text-content: #334155;
+    --accent-color: #0284c7;
+    --btn-theme-bg: #e2e8f0;
+  }
+
+  body {
+    background-color: var(--bg-color) !important;
+    color: var(--text-main);
+    margin: 0;
+    font-family: sans-serif;
+    transition: background-color 0.3s, color 0.3s;
+  }
+</style>
+
+<style>
+  .container { 
+    max-width: 800px; 
+    margin: 0 auto; 
+    padding: 2rem; 
+  }
+  
+  .main-header { 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center; 
+    margin-bottom: 2rem;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 1rem;
+  }
+  
+  h1 { 
+    color: var(--text-main); 
+    margin: 0;
+  }
+  
+  .header-actions { 
+    display: flex; 
+    align-items: center; 
+    gap: 1rem; 
+  }
+  
+  /* استایل پیشرفته و زیبای دکمه تغییر تم */
+  .btn-theme {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background-color: var(--btn-theme-bg);
+    border: 1px solid var(--border-color);
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    cursor: pointer;
+    color: var(--text-main);
+    font-weight: 500;
+    font-size: 0.9rem;
+    font-family: inherit;
+    transition: all 0.2s ease;
+  }
+  
+  .btn-theme:hover {
+    opacity: 0.9;
+    transform: translateY(-1px);
+  }
+
+  /* مدیریت نمایش آیکون‌ها بر اساس تم فعال */
+  .icon-light { display: none; }
+  .icon-dark { display: inline; }
+
+  :global(.light-theme) .icon-light { display: inline; }
+  :global(.light-theme) .icon-dark { display: none; }
+
+  .btn-write { 
+    background: var(--accent-color); 
+    color: #0f172a; 
+    padding: 0.5rem 1.25rem; 
+    border-radius: 8px; 
+    text-decoration: none; 
+    font-weight: 600; 
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+  
+  .posts-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .post-card { 
+    background: var(--container-bg); 
+    padding: 1.5rem; 
+    border-radius: 12px; 
+    border: 1px solid var(--border-color); 
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+    transition: all 0.3s; 
+  }
+  
+  .post-card h2 { 
+    margin-top: 0; 
+    margin-bottom: 0.75rem;
+    color: var(--accent-color); 
+  }
+  
+  .post-card p { 
+    color: var(--text-content); 
+    margin: 0;
+    line-height: 1.6;
+  }
+  
+  .empty-state { 
+    text-align: center; 
+    padding: 4rem 2rem; 
+    border: 2px dashed var(--border-color); 
+    border-radius: 12px; 
+    color: var(--text-muted); 
+  }
+  
+  .btn-primary { 
+    display: inline-block; 
+    margin-top: 1rem; 
+    background: var(--accent-color); 
+    color: #0f172a; 
+    padding: 0.75rem 1.5rem; 
+    border-radius: 8px; 
+    text-decoration: none; 
+    font-weight: 600; 
+  }
+</style>
